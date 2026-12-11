@@ -188,6 +188,7 @@
 // LED steadily on when ready to arm, fast blinking otherwise
 #define STATUS_LED_OK 0
 
+<<<<<<< Updated upstream
 // broadcast a random UAS ID when no ID is configured or received (bench testing)
 #define RANDOM_UAS_ID_FALLBACK 1
 
@@ -195,6 +196,8 @@
 #define DEFAULT_WIFI_NAN_RATE 1
 #define DEFAULT_WIFI_BCN_RATE 1
 
+=======
+>>>>>>> Stashed changes
 #else
 #error "unsupported board"
 #endif
