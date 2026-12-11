@@ -25,6 +25,7 @@ are 7 boards supported so far with more to come:
  - a Bluemark DB202mav from https://bluemark.io/ ([product page](https://dronescout.co/dronebeacon-mavlink-remote-id-transponder/) | [buy](https://dronescout.co/product/dronebeacon-mavlink-db202mav-transponder/))
  - a Bluemark DB210pro from https://bluemark.io/ ([product page](https://dronescout.co/dronebeacon-mavlink-remote-id-transponder/) | [buy](https://dronescout.co/product/dronebeacon-mavlink-dronecan-db210pro-transponder/))
  - Holybro Remote ID Module ([product page](https://holybro.com/products/remote-id/))
+ - Seeed Studio XIAO ESP32-S3 ([product page](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html)), see [Seeed Studio XIAO ESP32-S3](#seeed-studio-xiao-esp32-s3) below
 
 Hardware from https://wurzbachelectronics.com/ is expected to be added soon.
 
@@ -50,6 +51,108 @@ the silkscreen). That allows for easy simulation testing by plugging
 in a micro USB cable.
 
 See board_config.h and Makefile for information on porting to new boards.
+
+## Seeed Studio XIAO ESP32-S3
+
+The [XIAO ESP32-S3](https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html)
+(and the XIAO ESP32-S3 Sense) is supported with the build target
+`xiao-esp32s3` (`-DBOARD_XIAO_ESP32S3`, board ID 50).
+
+### Pinout
+
+| Function                         | XIAO pin | GPIO |
+|----------------------------------|----------|------|
+| MAVLink TX -> flight controller RX | D4     | 5    |
+| MAVLink RX <- flight controller TX | D5     | 6    |
+| Debug output / 2nd MAVLink port (UART0, 57600 baud) | D6 / D7 | 43 / 44 |
+| Status LED (on-board orange, active low) | -  | 21   |
+| DroneCAN TX / RX (optional, disabled by default) | D0 / D1 | 1 / 2 |
+
+D6/D7 are UART0, which the firmware uses as `Serial` for debug output and a
+second MAVLink port. On the XIAO these pins are *not* routed to the USB-C
+connector, so the flight controller is connected to D4/D5 instead.
+
+The XIAO has no CAN transceiver. To use DroneCAN, connect a 3.3V CAN
+transceiver (e.g. SN65HVD230) to D0/D1 and uncomment `PIN_CAN_TX` /
+`PIN_CAN_RX` in the `BOARD_XIAO_ESP32S3` section of `board_config.h`.
+
+Wiring for MAVLink: D4 to TELEM RX, D5 to TELEM TX, GND to GND, and 5V to
+the XIAO 5V pin (or power it from USB while testing). In ArduPilot set
+`SERIALx_PROTOCOL=2`, `SERIALx_BAUD=57`, `DID_ENABLE=1` and `DID_MAVPORT=x`.
+
+**The external antenna must be connected** to the U.FL connector. The
+XIAO ESP32-S3 has no on-board antenna; without it WiFi and Bluetooth range
+is only a few centimetres.
+
+### Status LED
+
+The orange LED blinks fast while Remote ID is not ready (no or incomplete
+data from the flight controller) and stays on when ready to arm.
+
+### XIAO specific defaults
+
+These are set in the `BOARD_XIAO_ESP32S3` section of `board_config.h`:
+
+ - `RANDOM_UAS_ID_FALLBACK`: if no BasicID is set in the parameters or
+   received over MAVLink/DroneCAN, a random serial number style UAS ID
+   (`XIAO` + 12 hex digits, UA type multirotor) is generated at every boot
+   and broadcast. It is never saved, so a real ID from the flight controller
+   or GCS replaces it. This is meant for bench testing; remove the define
+   for production use.
+ - `DEFAULT_WIFI_NAN_RATE 1` and `DEFAULT_WIFI_BCN_RATE 1`: all four
+   transmission methods (Bluetooth 4 legacy, Bluetooth 5 long range, WiFi NAN
+   and WiFi Beacon) are enabled at 1 Hz out of the box. The other boards
+   keep WiFi NAN/Beacon disabled by default. Values saved in the
+   `WIFI_NAN_RATE` / `WIFI_BCN_RATE` parameters take precedence.
+
+### Building
+
+Build on Linux (or WSL on Windows) as described in BUILDING.md, then:
+
+```
+cd RemoteIDModule
+make xiao-esp32s3
+```
+
+This produces `ArduRemoteID-XIAO_ESP32S3.bin` (full image) and
+`ArduRemoteID_XIAO_ESP32S3_OTA.bin` (application only, for web updates).
+
+Notes:
+
+ - Clone with `git clone --recursive`; a GitHub ZIP download does not
+   include the submodules under `modules/`.
+ - On Windows, build inside the WSL filesystem (e.g. `~/ArduRemoteID`),
+   or set `git config core.autocrlf false`; CRLF line endings break the
+   build scripts.
+ - The DroneCAN header generator needs `empy==3.3.4`; empy 4.x fails with
+   ``unknown markup sequence: `@)` ``.
+
+### Flashing
+
+The XIAO enumerates as a USB serial port (Espressif USB-Serial/JTAG) and
+enters the bootloader automatically, so no button press is needed. If a
+bad image stops the port from appearing, hold the tiny **B** (boot) button
+while plugging in USB.
+
+Always flash the **full** image at offset 0x0:
+
+```
+python -m esptool --chip esp32s3 --port COMx write-flash 0x0 ArduRemoteID-XIAO_ESP32S3.bin
+```
+
+Flashing the `_OTA.bin` file at 0x0 leaves the board in a watchdog reset
+loop (`rst:0x7 (TG0WDT_SYS_RST)`, `SHA-256 comparison failed`) with the
+LED not blinking. The `_OTA.bin` is only for updates through the web
+interface.
+
+### First test
+
+After flashing, the board starts the WiFi access point `RID_<MAC>`
+(password `ArduRemoteID`); the status page is at http://192.168.4.1. Only
+one client can connect at a time. With no flight controller connected the
+board broadcasts the random UAS ID with status "System failure" and no
+location, which is enough to see it in a receiver app such as Drone
+Scanner (Android shows all four methods, iOS only Bluetooth 4).
 
 ## Transmission Modes
 

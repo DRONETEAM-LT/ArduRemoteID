@@ -164,6 +164,37 @@
 #define CAN_TERM_EN  LOW
 #define CAN_APP_NODE_NAME "net.cuav.c-rid"
 
+#elif defined(BOARD_XIAO_ESP32S3)
+/*
+  Seeed Studio XIAO ESP32-S3 (also fits the XIAO ESP32-S3 Sense)
+  XIAO pin -> GPIO: D0=1 D1=2 D2=3 D3=4 D4=5 D5=6 D6=43 D7=44 D8=7 D9=8 D10=9
+  D6/D7 (GPIO43/44) are UART0, used by "Serial" for debug output, so
+  MAVLink goes to Serial1 on D4/D5.
+ */
+#define BOARD_ID 50 // custom ID, not an official ArduRemoteID board ID
+
+// MAVLink UART: connect D4 (TX) to the flight controller's RX and D5 (RX) to its TX, plus GND
+#define PIN_UART_TX 5 // D4
+#define PIN_UART_RX 6 // D5
+
+// DroneCAN is optional. It needs an external 3.3V CAN transceiver (e.g. SN65HVD230).
+// Uncomment both lines to enable it:
+//#define PIN_CAN_TX GPIO_NUM_1 // D0 -> transceiver TXD/CTX
+//#define PIN_CAN_RX GPIO_NUM_2 // D1 -> transceiver RXD/CRX
+#define CAN_APP_NODE_NAME "XIAO ESP32S3 RemoteID"
+
+// On-board orange user LED on GPIO21, active low
+#define PIN_STATUS_LED GPIO_NUM_21
+// LED steadily on when ready to arm, fast blinking otherwise
+#define STATUS_LED_OK 0
+
+// broadcast a random UAS ID when no ID is configured or received (bench testing)
+#define RANDOM_UAS_ID_FALLBACK 1
+
+// broadcast on all 4 methods by default: BT4 + BT5 (already 1 Hz) plus WiFi NAN + WiFi Beacon
+#define DEFAULT_WIFI_NAN_RATE 1
+#define DEFAULT_WIFI_BCN_RATE 1
+
 #else
 #error "unsupported board"
 #endif

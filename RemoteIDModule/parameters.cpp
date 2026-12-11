@@ -6,6 +6,14 @@
 #include "romfs.h"
 #include "util.h"
 
+// boards can override the default WiFi broadcast rates in board_config.h
+#ifndef DEFAULT_WIFI_NAN_RATE
+#define DEFAULT_WIFI_NAN_RATE 0
+#endif
+#ifndef DEFAULT_WIFI_BCN_RATE
+#define DEFAULT_WIFI_BCN_RATE 0
+#endif
+
 Parameters g;
 static nvs_handle handle;
 
@@ -22,8 +30,8 @@ const Parameters::Param Parameters::params[] = {
     { "UAS_ID_TYPE_2",     Parameters::ParamType::UINT8,  (const void*)&g.id_type_2,          0, 0, 4 },
     { "UAS_ID_2",          Parameters::ParamType::CHAR20, (const void*)&g.uas_id_2[0],        0, 0, 0 },
     { "BAUDRATE",          Parameters::ParamType::UINT32, (const void*)&g.baudrate,         57600, 9600, 921600 },
-    { "WIFI_NAN_RATE",     Parameters::ParamType::FLOAT,  (const void*)&g.wifi_nan_rate,    0, 0, 5 },
-    { "WIFI_BCN_RATE",     Parameters::ParamType::FLOAT,  (const void*)&g.wifi_beacon_rate,    0, 0, 5 },
+    { "WIFI_NAN_RATE",     Parameters::ParamType::FLOAT,  (const void*)&g.wifi_nan_rate,    DEFAULT_WIFI_NAN_RATE, 0, 5 },
+    { "WIFI_BCN_RATE",     Parameters::ParamType::FLOAT,  (const void*)&g.wifi_beacon_rate,    DEFAULT_WIFI_BCN_RATE, 0, 5 },
     { "WIFI_POWER",        Parameters::ParamType::FLOAT,  (const void*)&g.wifi_power,       20, 2, 20 },
     { "BT4_RATE",          Parameters::ParamType::FLOAT,  (const void*)&g.bt4_rate,         1, 0, 5 },
     { "BT4_POWER",         Parameters::ParamType::FLOAT,  (const void*)&g.bt4_power,        18, -27, 18 },

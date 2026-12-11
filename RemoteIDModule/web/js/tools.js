@@ -92,6 +92,8 @@ function page_fill_json_html(json) {
                         document.getElementById("STATUS:BOARD").innerText = "ESP32C3_DEV";
                     } else if (json[v] == "5") {
                         document.getElementById("STATUS:BOARD").innerText = "JW_TBD";
+                    } else if (json[v] == "50") {
+                        document.getElementById("STATUS:BOARD").innerText = "Seeed XIAO ESP32S3";
                     } else if (json[v] == "6") {
                         document.getElementById("STATUS:BOARD").innerText = "mRo-RID";
                     } else {

@@ -281,6 +281,28 @@ static void set_data(Transport &t)
         }
     }
 
+#if defined(RANDOM_UAS_ID_FALLBACK)
+    /*
+      bench/test mode: if no BasicID came from parameters, MAVLink or
+      DroneCAN, broadcast a random serial-number style ID. It is
+      generated once per boot and never saved, so a real ID from the
+      flight controller or GCS still takes over when one arrives.
+     */
+    if (!UAS_data.BasicIDValid[0]) {
+        static char random_id[21];
+        if (random_id[0] == 0) {
+            // esp_random() is a true RNG here because the radio is on
+            snprintf(random_id, sizeof(random_id), "XIAO%08X%04X",
+                     (unsigned)esp_random(), (unsigned)(esp_random() & 0xFFFF));
+            Serial.printf("Using random UAS ID %s\n", random_id);
+        }
+        UAS_data.BasicID[0].UAType = ODID_UATYPE_HELICOPTER_OR_MULTIROTOR;
+        UAS_data.BasicID[0].IDType = ODID_IDTYPE_SERIAL_NUMBER;
+        ODID_COPY_STR(UAS_data.BasicID[0].UASID, random_id);
+        UAS_data.BasicIDValid[0] = 1;
+    }
+#endif
+
     // OperatorID
     if (strlen(operator_id.operator_id) > 0) {
         UAS_data.OperatorID.OperatorIdType = (ODID_operatorIdType_t)operator_id.operator_id_type;
